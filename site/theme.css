@@ -112,3 +112,7 @@ footer { font-size:12px; }
   .catalog h3 { margin:0; }
   #catalogControls:not(.expanded) { display:none; }
 }
+
+[hidden]{display:none!important}
+.heroActions a{text-decoration:none;display:inline-flex;align-items:center}
+.cloud-controls{padding:0 14px 12px}.cloud-controls p,.cloud-controls label{font-size:14px;color:#d9f4ed}.cloud-controls button:disabled{opacity:.55}

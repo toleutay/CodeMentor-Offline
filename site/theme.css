@@ -169,3 +169,5 @@ footer { font-size:12px; }
 #demoActual[data-pass=true]{color:#63e5b5}
 .home-next a{text-decoration:none}
 @media(max-width:720px){.demo-grid{grid-template-columns:1fr}}
+#offlineIndicator{color:#94e3c2}
+#offlineIndicator[data-connected=false]{color:#f3bd6e}

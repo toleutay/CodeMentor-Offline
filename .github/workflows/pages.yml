@@ -18,6 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check Python and browser runtime
+        run: |
+          python3 -m unittest discover -s tests -v
+          node --test tests/test_browser_worker.cjs tests/test_offline_worker.cjs
       - uses: actions/configure-pages@v5
         with:
           enablement: true

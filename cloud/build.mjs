@@ -10,6 +10,8 @@ for (const [route,type,file] of [
   ["/study.js","text/javascript","study.js"],
   ["/mentor.js","text/javascript","mentor.js"],
   ["/curriculum.js","text/javascript","curriculum.js"],
+  ["/offline.js","text/javascript","offline.js"],
+  ["/offline-worker.js","text/javascript","offline-worker.js"],
   ["/vendor/skulpt-runtime.js","text/javascript","vendor/skulpt-runtime.js"]
 ]) {
   let content = await readFile("site/"+file,"utf8");

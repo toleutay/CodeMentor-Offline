@@ -55,8 +55,7 @@
         if (current!==task || user!==profile || editor.value!==initialDraft) return show("Задача или редактор изменились. Нажми «Загрузить» ещё раз.");
         if (initialDraft && result.code!==initialDraft && !confirm("Заменить содержание редактора облачным черновиком?")) return show("Загрузка отменена.");
         editor.value=result.code;
-        state().drafts[task]=result.code;
-        persist();
+        editor.dispatchEvent(new Event("input"));
         renderProfile();
         show("Черновик загружен из облачной базы.");
       } else {

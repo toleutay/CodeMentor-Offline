@@ -11,6 +11,8 @@ for (const [route,type,file] of [
   ["/mentor.js","text/javascript","mentor.js"],
   ["/curriculum.js","text/javascript","curriculum.js"],
   ["/offline.js","text/javascript","offline.js"],
+  ["/profile-backup.js","text/javascript","profile-backup.js"],
+  ["/language-content.js","text/javascript","language-content.js"],
   ["/offline-worker.js","text/javascript","offline-worker.js"],
   ["/vendor/skulpt-runtime.js","text/javascript","vendor/skulpt-runtime.js"]
 ]) {

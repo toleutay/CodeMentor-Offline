@@ -1,9 +1,11 @@
 import tkinter as tk
+from concurrent.futures import ThreadPoolExecutor
+from sqlite3 import Error as DatabaseError
 from tkinter import ttk, messagebox
 from .exercises import load_exercises
 from .analyzer import analyze_code
 from .runner import run_code
-from .storage import save_attempt, get_stats
+from .storage import get_stats, load_draft, save_attempt, save_draft
 from .learning import get_hint
 
 class CodeMentorApp:
@@ -14,7 +16,13 @@ class CodeMentorApp:
         self.exercises = load_exercises()
         self.current = self.exercises[0]
         self.hint_level = 0
+        self.executor = ThreadPoolExecutor(max_workers=1)
+        self.saved_source = ""
         self._build()
+        self.task_list.selection_set(0)
+        self.root.protocol("WM_DELETE_WINDOW", self._close)
+        self.root.bind("<Control-Return>", lambda _event: self._test())
+        self.root.after(1000, self._autosave)
         self._show_exercise()
 
     def _build(self):
@@ -41,7 +49,8 @@ class CodeMentorApp:
         self.editor.pack(fill="both", expand=True, pady=6)
         actions = ttk.Frame(right); actions.pack(fill="x")
         ttk.Button(actions, text="Анализировать", command=self._analyze).pack(side="left", padx=(0, 6))
-        ttk.Button(actions, text="Запустить тесты", command=self._test).pack(side="left", padx=6)
+        self.test_button = ttk.Button(actions, text="Запустить тесты", command=self._test)
+        self.test_button.pack(side="left", padx=6)
         ttk.Button(actions, text="Подсказка", command=self._hint).pack(side="left", padx=6)
         ttk.Button(actions, text="Статистика", command=self._stats).pack(side="right")
         ttk.Label(right, text="Обратная связь").pack(anchor="w", pady=(10, 2))
@@ -53,12 +62,20 @@ class CodeMentorApp:
         self.task_text.delete("1.0", "end")
         self.task_text.insert("1.0", self.current["description"] + "\n\nПример:\n" + self.current["example"])
         self.task_text.configure(state="disabled")
+        self.saved_source = load_draft(self.current["id"])
         self.editor.delete("1.0", "end")
+        self.editor.insert("1.0", self.saved_source)
+        self.editor.edit_reset()
         self.hint_level = 0
+        self._write_output("")
 
     def _select_exercise(self, _event=None):
         selection = self.task_list.curselection()
-        if selection:
+        if selection and self.exercises[selection[0]] is not self.current:
+            if not self._save_current():
+                self.task_list.selection_clear(0, "end")
+                self.task_list.selection_set(self.exercises.index(self.current))
+                return
             self.current = self.exercises[selection[0]]
             self._show_exercise()
 
@@ -71,6 +88,27 @@ class CodeMentorApp:
     def _source(self):
         return self.editor.get("1.0", "end-1c")
 
+    def _save_current(self):
+        source = self._source()
+        if source == self.saved_source:
+            return True
+        try:
+            save_draft(self.current["id"], source)
+        except (DatabaseError, OSError):
+            self._write_output("Не удалось сохранить черновик. Проверь доступ к папке data.")
+            return False
+        self.saved_source = source
+        return True
+
+    def _autosave(self):
+        self._save_current()
+        self.root.after(1000, self._autosave)
+
+    def _close(self):
+        if self._save_current():
+            self.executor.shutdown(wait=False)
+            self.root.destroy()
+
     def _analyze(self):
         result = analyze_code(self._source(), self.current)
         self._write_output(result.message + "\n\n" + "\n".join("• " + h for h in result.hints))
@@ -81,12 +119,30 @@ class CodeMentorApp:
         self._write_output("Подсказка:\n" + text)
 
     def _test(self):
+        if self.test_button.instate(["disabled"]):
+            return
         source = self._source()
-        analysis = analyze_code(source, self.current)
+        exercise = self.current
+        analysis = analyze_code(source, exercise)
         if not analysis.valid:
             self._write_output(analysis.message)
             return
-        result = run_code(source, self.current.get("input_data", ""))
+        self.test_button.state(["disabled"])
+        self._write_output("Выполняю проверку…")
+        future = self.executor.submit(run_code, source, exercise.get("input_data", ""))
+        self.root.after(50, self._collect_result, future, exercise, source)
+
+    def _collect_result(self, future, exercise, source):
+        if not future.done():
+            self.root.after(50, self._collect_result, future, exercise, source)
+            return
+        self.test_button.state(["!disabled"])
+        try:
+            result = future.result()
+        except (OSError, UnicodeError) as error:
+            if self.current is exercise:
+                self._write_output(f"Не удалось запустить проверку: {error}")
+            return
         if result["timed_out"]:
             passed = False
             report = result["stderr"]
@@ -95,11 +151,15 @@ class CodeMentorApp:
             report = result["stderr"] or "Программа завершилась с ошибкой."
         else:
             actual = result["stdout"].strip()
-            expected = self.current["expected_output"].strip()
+            expected = exercise["expected_output"].strip()
             passed = actual == expected
             report = f"Ожидалось:\n{expected}\n\nПолучено:\n{actual}"
-        save_attempt(self.current["id"], passed)
-        self._write_output(("Тест пройден." if passed else "Проверка не пройдена.") + "\n\n" + report)
+        try:
+            save_attempt(exercise["id"], passed)
+        except (DatabaseError, OSError):
+            report += "\n\nНе удалось сохранить статистику."
+        if self.current is exercise and self._source() == source:
+            self._write_output(("Тест пройден." if passed else "Проверка не пройдена.") + "\n\n" + report)
 
     def _stats(self):
         stats = get_stats()

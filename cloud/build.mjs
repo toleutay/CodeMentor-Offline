@@ -7,6 +7,7 @@ for (const [route,type,file] of [
   ["/checker.js","text/javascript","checker.js"],
   ["/reference.js","text/javascript","reference.js"],
   ["/cloud.js","text/javascript","cloud.js"],
+  ["/study.js","text/javascript","study.js"],
   ["/vendor/skulpt-runtime.js","text/javascript","vendor/skulpt-runtime.js"]
 ]) {
   let content = await readFile("site/"+file,"utf8");

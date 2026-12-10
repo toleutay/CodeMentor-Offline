@@ -53,6 +53,10 @@ function pythonWorker() {
         self.postMessage({kind: /TimeLimitError/.test(String(error)) ? "timeout" : "error", index, message: String(error).slice(0, 600)});
         return;
       }
+      if (expected === null) {
+        self.postMessage({kind: "output", output});
+        return;
+      }
       const normalize = value => value.trim().normalize("NFC").replace(/\s+/g, " ");
       const actual = normalize(output);
       const wanted = normalize(expected);
@@ -71,6 +75,10 @@ function pythonWorker() {
 function checkPython(source, index, task) {
   const tests = [[task[3], task[4]]];
   if (index < defaultTests.length) tests.push(defaultTests[index]);
+  return runPython(source + (functionCalls[index] || ""), tests);
+}
+
+function runPython(source, tests) {
   return new Promise(resolve => {
     let url, worker, timer;
     function finish(result) {
@@ -88,7 +96,7 @@ function checkPython(source, index, task) {
       worker.onmessage = event => finish(event.data);
       worker.onerror = () => finish({kind: "unavailable"});
       timer = setTimeout(() => finish({kind: "timeout"}), 4500);
-      worker.postMessage({source: source + (functionCalls[index] || ""), tests});
+      worker.postMessage({source, tests});
     } catch {
       finish({kind: "unavailable"});
     }

@@ -2,10 +2,10 @@
 
 const root = self.registration.scope;
 const prefix = "codementor-static:" + root;
-const cacheName = prefix + "2026-12-10-curriculum";
+const cacheName = prefix + "2026-12-10-classroom";
 const paths = [
   "", "index.html", "theme.css", "checker.js", "reference.js", "study.js",
-  "mentor.js", "curriculum.js", "offline.js", "profile-backup.js", "language-content.js", "cloud.js", "vendor/skulpt-runtime.js"
+  "mentor.js", "curriculum.js", "offline.js", "profile-backup.js", "language-content.js", "classroom.js", "cloud.js", "vendor/skulpt-runtime.js"
 ];
 const shell = new URL("index.html",root).href;
 

@@ -7,6 +7,7 @@ for (const [route,type,file] of [
   ["/checker.js","text/javascript","checker.js"],
   ["/reference.js","text/javascript","reference.js"],
   ["/cloud.js","text/javascript","cloud.js"],
+  ["/classroom.js","text/javascript","classroom.js"],
   ["/study.js","text/javascript","study.js"],
   ["/mentor.js","text/javascript","mentor.js"],
   ["/curriculum.js","text/javascript","curriculum.js"],
@@ -22,4 +23,5 @@ for (const [route,type,file] of [
 }
 await mkdir("dist/server",{recursive:true});
 const worker = await readFile("cloud/worker.mjs","utf8");
-await writeFile("dist/server/index.js","const assets = "+JSON.stringify(assets)+";\n"+worker);
+const classroom = await readFile("cloud/classroom.mjs","utf8");
+await writeFile("dist/server/index.js","const assets = "+JSON.stringify(assets)+";\n"+classroom+";\n"+worker);

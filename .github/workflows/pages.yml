@@ -19,10 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check Python and browser runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check Python, browser and cloud runtimes
         run: |
           python3 -m unittest discover -s tests -v
-          node --test tests/test_*.cjs
+          node cloud/build.mjs
+          node --test tests/test_*.cjs tests/test_cloud_classroom.mjs
       - uses: actions/configure-pages@v5
         with:
           enablement: true

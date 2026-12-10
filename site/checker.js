@@ -23,14 +23,47 @@ function pythonWorker() {
   for (const name of ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "importScripts", "Worker", "BroadcastChannel", "indexedDB", "caches"]) {
     Object.defineProperty(self, name, {value: undefined});
   }
-  self.onmessage = async ({data: {source, tests}}) => {
+  self.onmessage = async ({data: {source, tests, trace}}) => {
     for (const [index, [input, expected]] of tests.entries()) {
       let output = "";
+      const frames = [];
+      const traceLimit = 160;
+      function display(value, nested = false) {
+        if (value === Sk.builtin.none.none$) return "None";
+        if (value instanceof Sk.builtin.bool) return value.v ? "True" : "False";
+        if (value instanceof Sk.builtin.int_ || value instanceof Sk.builtin.float_) {
+          return typeof value.v === "number" ? String(value.v) : "int";
+        }
+        if (value instanceof Sk.builtin.str) {
+          return JSON.stringify(value.v.slice(0, 80)) + (value.v.length > 80 ? "…" : "");
+        }
+        if (!nested && (value instanceof Sk.builtin.list || value instanceof Sk.builtin.tuple)) {
+          const items = value.v.slice(0, 6).map(item => display(item, true));
+          if (value.v.length > 6) items.push("…");
+          return value instanceof Sk.builtin.list ? "[" + items.join(", ") + "]"
+            : "(" + items.join(", ") + (items.length === 1 ? "," : "") + ")";
+        }
+        return "…";
+      }
+      function capture(suspension) {
+        let frame = suspension;
+        while (frame && !frame.$loc) frame = frame.child;
+        if (frame?.$loc) {
+          const variables = Object.keys(frame.$loc)
+            .filter(name => /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) && !name.startsWith("__"))
+            .slice(0, 12)
+            .map(name => [name, display(frame.$loc[name])]);
+          frames.push({line:frame.$lineno, variables, output:output.slice(0, 500)});
+        }
+        return Promise.resolve().then(() => suspension.resume());
+      }
       const lines = input === "" ? [] : input.split("\n");
       let cursor = 0;
       Sk.configure({
         __future__: Sk.python3,
         execLimit: 1200,
+        debugging: Boolean(trace),
+        breakpoints: () => frames.length < traceLimit,
         read(path) {
           const name = path.split("/").pop();
           const library = Sk.builtinFiles.files;
@@ -48,13 +81,16 @@ function pythonWorker() {
         }
       });
       try {
-        await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<solution>", false, source, true));
+        await Sk.misceval.asyncToPromise(
+          () => Sk.importMainWithBody("<solution>", false, source, true),
+          trace ? {"Sk.debug":capture} : undefined
+        );
       } catch (error) {
-        self.postMessage({kind: /TimeLimitError/.test(String(error)) ? "timeout" : "error", index, message: String(error).slice(0, 600)});
+        self.postMessage({kind: /TimeLimitError/.test(String(error)) ? "timeout" : "error", index, message: String(error).slice(0, 600), ...(trace ? {frames, output} : {})});
         return;
       }
       if (expected === null) {
-        self.postMessage({kind: "output", output});
+        self.postMessage({kind: "output", output, ...(trace ? {frames, capped:frames.length >= traceLimit} : {})});
         return;
       }
       const normalize = value => value.trim().normalize("NFC").replace(/\s+/g, " ");
@@ -78,7 +114,7 @@ function checkPython(source, index, task) {
   return runPython(source + (functionCalls[index] || ""), tests);
 }
 
-function runPython(source, tests) {
+function runPython(source, tests, trace = false) {
   return new Promise(resolve => {
     let url, worker, timer;
     function finish(result) {
@@ -96,7 +132,7 @@ function runPython(source, tests) {
       worker.onmessage = event => finish(event.data);
       worker.onerror = () => finish({kind: "unavailable"});
       timer = setTimeout(() => finish({kind: "timeout"}), 4500);
-      worker.postMessage({source, tests});
+      worker.postMessage({source, tests, trace});
     } catch {
       finish({kind: "unavailable"});
     }

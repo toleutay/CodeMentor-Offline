@@ -194,6 +194,7 @@ dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);bo
         <label for="classroomTask" data-i18n="classroomTask">Задача</label>
         <select id="classroomTask" class="field"></select>
         <button class="btn" id="classroomAssign" data-i18n="classroomAssign">Назначить</button>
+        <button class="btn ghost" id="classroomExport" data-i18n="classroomExport">Скачать отчёт</button>
         <div id="classroomTeacherTasks"></div>
       </section>
     </article>
@@ -235,9 +236,9 @@ dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);bo
 <script src="study.js?v=1"></script>
 <script src="mentor.js?v=2"></script>
 <script src="curriculum.js?v=3"></script>
-<script src="profile-backup.js?v=1"></script>
+<script src="profile-backup.js?v=2"></script>
 <script src="language-content.js?v=1"></script>
-<script src="classroom.js?v=2"></script>
+<script src="classroom.js?v=3"></script>
 <script>
 const $=s=>document.querySelector(s);
 const escapeHtml=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
@@ -314,7 +315,7 @@ if(id==='admin'&&user?.id!=='toleutay')id='home';
 if(id==='classroom'&&document.documentElement.dataset.cloud!=='true')id='home';
 const modal=$('#loginModal');
 if(!user&&['practice','profile','stats','classroom'].includes(id)){modal.dataset.next=id;ensureLogin()}
-else if(!user){delete modal.dataset.next;modal.classList.remove('show')}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav a').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});window.location.hash=id; if(id==='profile')renderProfile();if(id==='stats')renderStats();if(id==='learn')renderCourses();if(id==='admin')renderAdmin();window.scrollTo({top:0,behavior:'smooth'})}
+else if(!user){delete modal.dataset.next;modal.classList.remove('show')}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav a').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});window.location.hash=id; if(id==='profile')renderProfile();if(id==='stats')renderStats();if(id==='learn')renderCourses();if(id==='admin')renderAdmin();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 window.addEventListener('hashchange',()=>{let id=location.hash.slice(1);if(['home','learn','practice','profile','stats','admin','demo','classroom'].includes(id))go(id)});
 function ensureLogin(){if(!user){renderLocalProfiles();$('#loginModal').classList.add('show');return false}return true}
 function signIn(name){

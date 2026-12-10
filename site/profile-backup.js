@@ -147,7 +147,11 @@ function setupProfileBackup() {
 }
 
 function downloadJson(filename,body) {
-  const file=new Blob([body],{type:"application/json"});
+  downloadFile(filename,body,"application/json");
+}
+
+function downloadFile(filename,body,type) {
+  const file=new Blob([body],{type});
   const url=URL.createObjectURL(file);
   const link=document.createElement("a");
   link.href=url;

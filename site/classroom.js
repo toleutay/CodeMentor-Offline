@@ -7,7 +7,7 @@ const classroomCopy={
     classroomGenerate:"Создать ключ",classroomCopy:"Скопировать ключ",classroomCopied:"Ключ скопирован.",classroomOpen:"Открыть группу",classroomTeacher:"Моя группа",classroomCreate:"Создать группу",
     classroomName:"Название группы",classroomInvite:"Выпустить код приглашения",classroomInviteCode:"Код приглашения",
     classroomInviteHelp:"Новый код заменяет прежний. Уже подключённые ученики сохраняют доступ.",
-    classroomTask:"Задача",classroomAssign:"Назначить",classroomMembers:"Участники",classroomReports:"Сообщили о выполнении",
+    classroomTask:"Задача",classroomAssign:"Назначить",classroomExport:"Скачать отчёт",classroomMembers:"Участники",classroomReports:"Сообщили о выполнении",
     classroomJoin:"Присоединиться к группе",classroomNick:"Имя в группе",classroomStudent:"Мои назначения",
     classroomNoTasks:"Пока задач нет.",classroomLaunch:"Открыть задачу",classroomComplete:"Сообщить о выполнении",
     classroomCompleted:"Отмечено",classroomSolveFirst:"Сначала пройди проверку задачи в текущем профиле.",
@@ -24,7 +24,7 @@ const classroomCopy={
     classroomGenerate:"Generate key",classroomCopy:"Copy key",classroomCopied:"Key copied.",classroomOpen:"Open classroom",classroomTeacher:"My classroom",classroomCreate:"Create classroom",
     classroomName:"Classroom name",classroomInvite:"Generate invitation",classroomInviteCode:"Invitation code",
     classroomInviteHelp:"A new code replaces the previous one. Existing members keep access.",
-    classroomTask:"Exercise",classroomAssign:"Assign",classroomMembers:"Members",classroomReports:"Reported complete",
+    classroomTask:"Exercise",classroomAssign:"Assign",classroomExport:"Download report",classroomMembers:"Members",classroomReports:"Reported complete",
     classroomJoin:"Join a classroom",classroomNick:"Classroom display name",classroomStudent:"My assignments",
     classroomNoTasks:"No assignments yet.",classroomLaunch:"Open exercise",classroomComplete:"Report completion",
     classroomCompleted:"Reported",classroomSolveFirst:"Pass the exercise check in the current profile first.",
@@ -41,7 +41,7 @@ const classroomCopy={
     classroomGenerate:"Кілт жасау",classroomCopy:"Кілтті көшіру",classroomCopied:"Кілт көшірілді.",classroomOpen:"Топты ашу",classroomTeacher:"Менің тобым",classroomCreate:"Топ құру",
     classroomName:"Топ атауы",classroomInvite:"Шақыру кодын жасау",classroomInviteCode:"Шақыру коды",
     classroomInviteHelp:"Жаңа код алдыңғы кодты ауыстырады. Қосылған оқушылардың қолжетімділігі сақталады.",
-    classroomTask:"Тапсырма",classroomAssign:"Тағайындау",classroomMembers:"Қатысушылар",classroomReports:"Орындалғанын хабарлады",
+    classroomTask:"Тапсырма",classroomAssign:"Тағайындау",classroomExport:"Есепті жүктеп алу",classroomMembers:"Қатысушылар",classroomReports:"Орындалғанын хабарлады",
     classroomJoin:"Топқа қосылу",classroomNick:"Топтағы атың",classroomStudent:"Маған берілген тапсырмалар",
     classroomNoTasks:"Әзірше тапсырма жоқ.",classroomLaunch:"Тапсырманы ашу",classroomComplete:"Орындалғанын хабарлау",
     classroomCompleted:"Белгіленді",classroomSolveFirst:"Алдымен осы профильде тапсырманың тексеруінен өт.",
@@ -136,6 +136,7 @@ function setupClassroom() {
       });
       if ([...select.options].some(option=>option.value===previous)) select.value=previous;
       $("#classroomAssign").disabled=select.options.length===0;
+      $("#classroomExport").disabled=teacher.assignments.length===0;
       renderList($("#classroomTeacherTasks"),teacher.assignments,false);
     }
     if (student) {
@@ -164,6 +165,10 @@ function setupClassroom() {
     if (!/^[a-f0-9]{64}$/.test(secret)) return announce("classroomInvalidKey");
     if (method!=="GET"&&secret!==currentKey) return announce("classroomSelectKey");
     busy=true;
+    const buttons=[...root.querySelectorAll("button")];
+    const disabled=buttons.map(button=>button.disabled);
+    buttons.forEach(button=>{button.disabled=true;});
+    root.setAttribute("aria-busy","true");
     announce("classroomBusy");
     try {
       const result=await request(path,method,secret,body);
@@ -187,6 +192,9 @@ function setupClassroom() {
       announce(problem);
     } finally {
       busy=false;
+      root.removeAttribute("aria-busy");
+      buttons.forEach((button,index)=>{button.disabled=disabled[index];});
+      render();
     }
   }
 
@@ -225,6 +233,17 @@ function setupClassroom() {
     run("/join","POST",{name:$("#classroomNick").value,code:$("#classroomJoinCode").value.trim().toLowerCase()});
   };
   $("#classroomInvite").onclick=()=>run("/invite","POST");
+  $("#classroomExport").onclick=()=>{
+    if (!record?.teacher) return;
+    const quote=value=>'"'+String(value).replaceAll('"','""')+'"';
+    const teacher=record.teacher;
+    const rows=[["task_id",t("classroomTask"),t("classroomMembers"),t("classroomReports")]];
+    for (const entry of teacher.assignments) {
+      if (tasks[entry.task_id]) rows.push([entry.task_id+1,optionTitle(entry.task_id),teacher.members,entry.completed]);
+    }
+    const csv="\ufeff"+rows.map(row=>row.map(quote).join(",")).join("\r\n");
+    downloadFile("codementor-classroom.csv",csv,"text/csv;charset=utf-8");
+  };
   $("#classroomAssign").onclick=()=>{
     const task=$("#classroomTask").value;
     if(task!=="") run("/assignments/"+task,"PUT");

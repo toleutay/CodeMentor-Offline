@@ -2,7 +2,7 @@
 
 const root = self.registration.scope;
 const prefix = "codementor-static:" + root;
-const cacheName = prefix + "2026-12-11-editor";
+const cacheName = prefix + "2026-12-11-editor-assets";
 const paths = [
   "", "index.html", "theme.css", "checker.js", "reference.js", "study.js",
   "mentor.js", "curriculum.js", "offline.js", "profile-backup.js", "language-content.js", "classroom.js", "python-editor.js", "cloud.js", "vendor/skulpt-runtime.js"
@@ -28,7 +28,7 @@ self.addEventListener("fetch",event=>{
   url.search="";
   url.hash="";
   if (!paths.some(path=>url.href===new URL(path,root).href)) return;
-  const fallback=request.mode==="navigate"?shell:url.href;
+  const fallback=url.href===root?shell:url.href;
   event.respondWith((async()=>{
     const cache=await caches.open(cacheName);
     try {

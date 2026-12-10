@@ -202,3 +202,25 @@ footer { font-size:12px; }
 .classroom-task{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .classroom-task strong{flex:1 1 160px}
 #classroomInviteResult{margin:8px 0}
+
+.code-surface{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid #635291;border-radius:0 0 10px 10px;background:#0e1630;overflow:hidden}
+.code-surface.painted{grid-template-columns:42px minmax(0,1fr)}
+.code-stack{min-width:0;position:relative}
+#codeLines,#codePaint,#codeSurface #code{font:14px/1.58 var(--mono);tab-size:4;letter-spacing:0;word-spacing:0;font-variant-ligatures:none}
+#codeLines,#codePaint{margin:0;display:none;overflow:hidden;white-space:pre}
+.painted #codeLines,.painted #codePaint{display:block}
+#codeLines{height:clamp(190px,29vh,338px);text-align:right;background:#151d38;color:#9daecc;padding:10px 7px 10px 0}
+#codePaint{position:absolute;inset:0;pointer-events:none;padding:10px 12px;color:#e4fffa}
+#codeSurface #code{position:relative;border:0;border-radius:0;padding:10px 12px;white-space:pre;resize:none}
+.painted #code{background:transparent;color:transparent;caret-color:#f4f8ff}
+.painted #code::selection{color:transparent;background:#9f84eb60}
+.py-comment{color:#98a8ca}.py-string{color:#a6edbf}.py-keyword{color:#d1adff}.py-builtin{color:#89dfff}.py-number{color:#ffc482}
+@media(max-width:650px){
+  #codeLines,#codePaint,#codeSurface #code{font-size:16px}
+  .code-surface.painted{grid-template-columns:34px minmax(0,1fr)}
+}
+@media(forced-colors:active){
+  #codeSurface.painted{display:block}
+  #codeSurface #code{background:Canvas;color:CanvasText;caret-color:CanvasText}
+  #codeSurface #codePaint,#codeSurface #codeLines{display:none}
+}

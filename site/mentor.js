@@ -2,7 +2,7 @@
 
 const mentorCopy = {
   ru: {
-    mentorTitle:"Разбор ошибки", mentorTry:"Открыть в трассировщике",
+    mentorTitle:"Разбор ошибки", mentorTry:"Открыть в трассировщике",mentorJump:"Перейти к строке",outcomeRate:"Доля принятых проверок",
     mentorExample:"Проверь пример по шагам. На какой строке значение впервые отличается от твоего расчёта?",
     mentorEdge:"Пример работает. Проверь границы алгоритма на собственном вводе.",
     mentorMaximum:"Что произойдёт с начальным максимумом, если все элементы списка меньше нуля? Проверь значение перед первым сравнением.",
@@ -21,7 +21,7 @@ const mentorCopy = {
     outcomePassed:"Принято", outcomeWrong:"Другой вывод", outcomeError:"Ошибка Python", outcomeTimeout:"Тайм-аут"
   },
   en: {
-    mentorTitle:"Diagnose the error", mentorTry:"Open in the tracer",
+    mentorTitle:"Diagnose the error", mentorTry:"Open in the tracer",mentorJump:"Go to line",outcomeRate:"Pass rate",
     mentorExample:"Step through the example. Which line first gives a value different from your calculation?",
     mentorEdge:"The example works. Try boundary cases with your own input.",
     mentorMaximum:"What happens to the starting maximum when every element is below zero? Inspect its value before the first comparison.",
@@ -40,7 +40,7 @@ const mentorCopy = {
     outcomePassed:"Passed", outcomeWrong:"Wrong output", outcomeError:"Python error", outcomeTimeout:"Timed out"
   },
   kk: {
-    mentorTitle:"Қатені талдау", mentorTry:"Қадамдап орындауды ашу",
+    mentorTitle:"Қатені талдау", mentorTry:"Қадамдап орындауды ашу",mentorJump:"Жолға өту",outcomeRate:"Қабылданған тексерулер үлесі",
     mentorExample:"Мысалды қадамдап тексер. Қай жолда мән алғаш рет есебіңнен өзгеше шықты?",
     mentorEdge:"Мысал дұрыс. Шекаралық жағдайларды өз дерегіңмен тексер.",
     mentorMaximum:"Барлық элемент нөлден кіші болса, бастапқы максимумға не болады? Бірінші салыстыру алдындағы мәнді тексер.",
@@ -65,7 +65,8 @@ function diagnosis(result, taskIndex, example) {
   if (result.kind === "error") {
     const key=/SyntaxError|IndentationError|TabError/.test(result.message) ? "mentorSyntax"
       : /EOFError/.test(result.message) ? "mentorInput" : "mentorRuntime";
-    return {key,input:example};
+    const line=Number(/\bon line (\d+)\b/.exec(result.message)?.[1]);
+    return {key,input:example,line};
   }
   if (result.kind !== "wrong") return null;
   if (!result.index) return {key:"mentorExample",input:example};
@@ -92,7 +93,13 @@ function showMentor(result, index, example) {
 
 function renderMentor() {
   $("#mentorCard").hidden=!mentorDiagnosis;
-  if (mentorDiagnosis) $("#mentorQuestion").textContent=t(mentorDiagnosis.key);
+  if (mentorDiagnosis) {
+    $("#mentorQuestion").textContent=t(mentorDiagnosis.key);
+    const line=mentorDiagnosis.line;
+    const jump=$("#mentorJump");
+    jump.hidden=!(line>0 && line<=$("#code").value.split("\n").length);
+    jump.textContent=t("mentorJump")+" "+line;
+  }
   if (traceSession) renderTrace();
 }
 
@@ -165,6 +172,18 @@ async function traceCurrent() {
 }
 
 function setupMentor() {
+  $("#mentorJump").onclick=()=>{
+    const editor=$("#code");
+    const line=mentorDiagnosis?.line;
+    const lines=editor.value.split("\n");
+    if (!line||line>lines.length) return;
+    const start=lines.slice(0,line-1).reduce((offset,part)=>offset+part.length+1,0);
+    editor.focus();
+    editor.setSelectionRange(start,start+lines[line-1].length);
+    const height=parseFloat(getComputedStyle(editor).lineHeight);
+    editor.scrollTop=Math.max(0,(line-2)*height);
+    updateEditorPosition();
+  };
   $("#mentorTry").onclick=()=>{
     if (!mentorDiagnosis) return;
     $("#tryPanel").open=true;
@@ -186,6 +205,9 @@ function renderOutcomes(results) {
   const kinds=["passed","wrong","error","timeout"];
   const total=kinds.reduce((sum,kind)=>sum+(results[kind]||0),0);
   $("#outcomeTotal").textContent=total;
+  $("#outcomeRate").textContent=total
+    ?new Intl.NumberFormat(lang,{style:"percent",maximumFractionDigits:0}).format((results.passed||0)/total)
+    :"—";
   $("#outcomes").replaceChildren(...kinds.map(kind=>{
     const row=document.createElement("div");
     const label=document.createElement("span");

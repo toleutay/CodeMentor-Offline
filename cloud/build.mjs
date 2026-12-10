@@ -8,6 +8,7 @@ for (const [route,type,file] of [
   ["/reference.js","text/javascript","reference.js"],
   ["/cloud.js","text/javascript","cloud.js"],
   ["/classroom.js","text/javascript","classroom.js"],
+  ["/python-editor.js","text/javascript","python-editor.js"],
   ["/study.js","text/javascript","study.js"],
   ["/mentor.js","text/javascript","mentor.js"],
   ["/curriculum.js","text/javascript","curriculum.js"],
